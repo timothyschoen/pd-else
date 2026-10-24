@@ -37,9 +37,9 @@
 #X obj 932 216 out~;
 #X text 91 327 The output was recorded and is now loaded in [sample~]., f 27;
 #X text 291 333 =>;
-#X obj 932 172 conv~ 128 ../files/IR.wav;
-#X obj 334 447 conv~ 128 ../files/IR.wav;
-#X obj 315 332 sample~ \$0-IR ../files/IR.wav;
+#X obj 932 172 conv~ 128 ../../files/IR.wav;
+#X obj 334 447 conv~ 128 ../../files/IR.wav;
+#X obj 315 332 sample~ \$0-IR ../../files/IR.wav;
 #X obj 261 138 bng 20 250 50 0 empty empty empty 17 7 0 10 #dcdcdc #000000 #000000;
 #X obj 334 384 bng 20 250 50 0 empty empty empty 17 7 0 10 #dcdcdc #000000 #000000;
 #X obj 134 397 bng 20 250 50 0 empty empty empty 17 7 0 10 #dcdcdc #000000 #000000;

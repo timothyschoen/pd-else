@@ -175,7 +175,7 @@ static int note_quoted_size(int ac, const t_atom *av){
     return(0);
 }
 
-static void note_initialize(t_note *x){
+void note_initialize(t_note *x) {
     t_binbuf *bb = x->x_obj.te_binbuf;
     int n_args = binbuf_getnatom(bb) - 1;
     t_atom *args = binbuf_getvec(bb) + 1;
