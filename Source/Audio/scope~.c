@@ -979,17 +979,15 @@ static t_int *scope_perform(t_int *w){
     int nblock = (int)(w[2]);
     t_float *in1 = (t_float *)(w[3]);
     t_float *in2 = (t_float *)(w[4]);
-    if(!x->x_xymode){ // do nothing
-        return(w+6);
-    }
-    if(!glist_isvisible(x->x_glist) || !gobj_shouldvis((t_gobj *)x, x->x_glist)){
+    int automode = scope_isauto(x);
+    if(automode && (!glist_isvisible(x->x_glist) || !gobj_shouldvis((t_gobj *)x, x->x_glist))){
         if(x->x_count) // start fresh when visible again
             scope_reset_auto(x);
         return(w+6);
     }
-    if(x->x_frozen)
+    if(!x->x_xymode || x->x_frozen)
         return(w+6);
-    if(scope_isauto(x)){
+    if(automode){
         float previous = x->x_freq;
         scope_auto_perform(x, x->x_xymode == 1 ? in1 : in2, nblock);
         if(x->x_freq > 0)
