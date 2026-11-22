@@ -10,6 +10,7 @@ else_gui.setup(guicanvas, {
 -- ─── Lifecycle ────────────────────────────────────────────────────────────────
 
 function guicanvas:initialize(sel, atoms)
+    pd.post("warning: [guicanvas] is a preview, it's not part of ELSE yet and may still change")
     self.inlets  = 1
     self.outlets = 2    -- 1: mouse state (down/up), 2: mouse coordinates
 

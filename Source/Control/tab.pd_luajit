@@ -44,6 +44,7 @@ function tab:extra_args(out)
 end
 
 function tab:initialize(sel, atoms)
+    pd.post("warning: [tab] is a preview, it's not part of ELSE yet and may still change")
     self.inlets  = 1
     self.outlets = 1
     self.labels  = {}
