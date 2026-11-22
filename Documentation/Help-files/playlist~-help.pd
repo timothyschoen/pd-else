@@ -37,14 +37,14 @@
 #X connect 6 0 4 0;
 #X restore 451 408 pd interface;
 #N canvas 874 190 486 600 example 0;
-#X text 52 10 The outlet is a multichannel signal with 16 channels \, so files of up to 16 channels play back as they are. Use [nchs~] to see the count and [else/select~] or [snake~ out] to pick channels out of it., f 64;
+#X text 52 10 The outlet is a multichannel signal with as many channels as the loaded file \, so files play back as they are. Use [nchs~] to see the count and [else/select~] or [snake~ out] to pick channels out of it., f 64;
 #X obj 107 183 else/playlist~;
 #X obj 107 128 loadbang;
 #X msg 107 153 add bagal.flac dholak.flac drum-loop.flac;
 #X obj 24 427 else/nchs~;
 #X obj 107 448 else/plate.rev~ 50 0.6 0.25 0.8 0.8, f 22;
 #X obj 114 498 else/out~;
-#X text 172 392 <= fold the 16 channels down to one, f 12;
+#X text 172 392 <= fold the channels down to one, f 12;
 #X obj 107 393 else/sum~;
 #X floatatom 24 458 5 0 0 0 - - - 0;
 #X text 52 61 Here the playlist feeds a reverb. The files are found the same way Pd finds any other file \, so these load from ELSE's own folder. Your own files can sit next to the patch., f 64;
@@ -74,7 +74,7 @@
 #X obj 5 568 cnv 3 550 3 empty empty outlets 8 12 0 13 #dcdcdc #000000 0;
 #X obj 95 576 cnv 17 3 17 empty empty 0 5 9 0 16 #dcdcdc #9c9c9c 0;
 #X text 190 576 signal;
-#X text 236 576 - the file's audio \, 16 channels wide, f 50;
+#X text 236 576 - the file's audio \, one channel per file channel, f 50;
 #X obj 5 608 cnv 3 550 3 empty empty arguments 8 12 0 13 #dcdcdc #000000 0;
 #X text 236 616 (none);
 #X obj 5 638 cnv 15 552 21 empty empty empty 20 12 0 14 #e0e0e0 #202020 0;

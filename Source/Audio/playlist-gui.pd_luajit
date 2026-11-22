@@ -16,6 +16,7 @@ end
 -- ─── Lifecycle ────────────────────────────────────────────────────────────────
 
 function playlist:initialize(sel, atoms)
+    pd.post("warning: [playlist~] is a preview, it's not part of ELSE yet and may still change")
     self.inlets  = {SIGNAL}
     self.outlets = 1
 
