@@ -45,6 +45,19 @@ function else_gui.theme_color(role)
     return pd[THEME[role]]()
 end
 
+local plugdata = pd.flavor() == "plugdata"
+
+-- Fill a grid cell the way a radio fills its selected one: inset, and with
+-- rounded corners in plugdata
+function else_gui.fill_cell(g, x, y, size)
+    local d = math.min(size / 4, 5)
+    if plugdata then
+        g:fill_rounded_rect(x + d, y + d, size - 2 * d, size - 2 * d, 1.375)
+    else
+        g:fill_rect(x + d, y + d, size - 2 * d, size - 2 * d)
+    end
+end
+
 -- ─── Internal helpers ─────────────────────────────────────────────────────────
 
 local function is_color(def) return def[5] == "color" end
