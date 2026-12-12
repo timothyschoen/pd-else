@@ -405,7 +405,7 @@ t_float knob_getfval(t_knob *x){
 }
 
 // get position from value
-static t_float knob_getpos(t_knob *x, t_floatarg fval){
+t_float knob_getpos(t_knob *x, t_floatarg fval){
     double pos;
     if(x->x_circular == 2)
         fval = knob_wrap(x, fval);
