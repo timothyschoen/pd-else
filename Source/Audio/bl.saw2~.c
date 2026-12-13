@@ -70,6 +70,7 @@ static t_int *blsaw2_perform(t_int *w){
             if(trig > 0 && trig <= 1 && x->x_soft)
                 dir[j] = dir[j] == 1 ? -1 : 1;
             double delta = step * dir[j] + phase_offset - x->x_last_phase_offset[j];
+            delta -= floor(phase_offset - x->x_last_phase_offset[j] + 0.5); // phase offset jumps take the shortest way round the cycle
             x->x_last_phase_offset[j] = phase_offset;
             double ph = blsaw2_wrap_phase(phase[j] + delta);
             double slope = 2 * delta;
