@@ -38,7 +38,7 @@ static t_class *bltri_class;
 
 double bltri_wrap_phase(double phase){
     phase -= floor(phase);
-    return(phase < 1 ? phase : 0); // 0 for inf and NaN
+    return(phase < 1 ? phase : phase == 1 ? nextafter(1, 0) : 0); // just below 1 for tiny negatives, 0 for inf and NaN
 }
 
 static double bltri_value(double phase){

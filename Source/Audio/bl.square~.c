@@ -200,7 +200,7 @@ static t_class *blsquare_class;
 
 double blsquare_wrap_phase(double phase){
     phase -= floor(phase);
-    return(phase < 1 ? phase : 0); // 0 for inf and NaN
+    return(phase < 1 ? phase : phase == 1 ? nextafter(1, 0) : 0); // just below 1 for tiny negatives, 0 for inf and NaN
 }
 
 static t_int *blsquare_perform(t_int *w){

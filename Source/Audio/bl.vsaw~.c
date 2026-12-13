@@ -41,7 +41,7 @@ static t_class *blvsaw_class;
 
 double blvsaw_wrap_phase(double phase){
     phase -= floor(phase);
-    return(phase < 1 ? phase : 0); // 0 for inf and NaN
+    return(phase < 1 ? phase : phase == 1 ? nextafter(1, 0) : 0); // just below 1 for tiny negatives, 0 for inf and NaN
 }
 
 static int blvsaw_is_saw(t_float width){
