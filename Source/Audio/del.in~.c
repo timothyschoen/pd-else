@@ -124,6 +124,7 @@ static void *delin_new(t_symbol *s, int ac, t_atom *av){
     x->x_cspace.c_vec = getbytes(XTRASAMPS * sizeof(t_sample));
     x->x_sortno = 0;
     x->x_vecsize = 0;
+    x->x_padsize = 0;
     x->x_nchans = 1;
     x->x_sr = 0;
     x->x_freeze = 0;
