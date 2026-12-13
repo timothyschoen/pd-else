@@ -112,8 +112,9 @@ static t_int *blvsaw_perform(t_int *w){
                     dir[j] = 1;
                     phase[j] = blvsaw_wrap_phase(phase_offset);
                     x->x_last_phase_offset[j] = phase_offset;
-                    x->x_last_slope[j] = blvsaw_slope(phase[j], pulse_width, step);
+                    x->x_last_slope[j] = 0;
                     x->x_last_width[j] = pulse_width;
+                    elliptic_blep_add(&blep[j], blvsaw_value(phase[j], pulse_width), 1, 0); // start from silence
                 }
                 if(trig > 0 && trig <= 1 && x->x_soft)
                     dir[j] = dir[j] == 1 ? -1 : 1;
@@ -172,6 +173,7 @@ static void blvsaw_dsp(t_blvsaw *x, t_signal **sp){
             x->x_last_phase_offset[i] = 0;
             x->x_dir[i] = 0;
         }
+        memset(x->x_elliptic_blep, 0, chs * sizeof(t_elliptic_blep)); // all channels restart from silence
         x->x_nchans = chs;
     }
     elliptic_blep_create(x->x_elliptic_blep, x->x_nchans, sp[0]->s_sr);
