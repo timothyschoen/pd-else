@@ -76,7 +76,7 @@ static void blvsaw_corners(t_elliptic_blep *b, double phase, double delta, t_flo
     }
     if(t >= 0)
         elliptic_blep_add(b, blvsaw_corner(width) * fabs(delta), 2, end + t * len);
-    t = elliptic_blep_crossing(phase - width, delta * len, 0);
+    t = elliptic_blep_crossing(phase, delta * len, width);
     if(t >= 0)
         elliptic_blep_add(b, -blvsaw_corner(width) * fabs(delta), 2, end + t * len);
 }

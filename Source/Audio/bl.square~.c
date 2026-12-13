@@ -253,7 +253,7 @@ static t_int *blsquare_perform(t_int *w){
                 if(t >= 0)
                     elliptic_blep_add(&blep[j], delta > 0 ? 2 : -2, 1, t);
                 double rel = delta - (pulse_width - x->x_last_width[j]);
-                t = elliptic_blep_crossing(phase[j] - x->x_last_width[j], rel, 0);
+                t = elliptic_blep_crossing(phase[j], rel, x->x_last_width[j]);
                 if(t >= 0)
                     elliptic_blep_add(&blep[j], rel > 0 ? -2 : 2, 1, t);
                 x->x_last_width[j] = pulse_width;
