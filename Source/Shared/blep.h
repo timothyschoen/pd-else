@@ -106,3 +106,65 @@ static float elliptic_blep_crossing(double phase, double delta, double edge){
         return((a - b) / d);
     return(-1);
 }
+
+// Root in [0, 1] of c1*u + c2*u^2 + c3*u^3 = level, a cubic that runs from 0 to end there, if it is monotonic, else -1
+static inline double elliptic_blep_cubic_root(double c1, double c2, double c3, double level, double end){
+    double v = c3 != 0 ? -c2 / (3 * c3) : -1, dir = end > 0 ? 1 : -1;
+    if(c1 * dir < 0 || (c1 + 2 * c2 + 3 * c3) * dir < 0 || (v > 0 && v < 1 && (c1 + v * (2 * c2 + 3 * c3 * v)) * dir < 0))
+        return(-1);
+    double lo = 0, hi = 1, u = fmin(fmax(level / end, 0), 1);
+    for(int i = 0; i < 24; i++){ // Newton from the linear guess, bisecting when it leaves the bracket
+        double f = (u * (c1 + u * (c2 + u * c3)) - level) * dir, d = (c1 + u * (2 * c2 + 3 * c3 * u)) * dir;
+        if(f < 0)
+            lo = u;
+        else
+            hi = u;
+        double next = d > 0 ? u - f / d : -1;
+        if(!(next >= lo && next <= hi))
+            next = (lo + hi) / 2;
+        if(fabs(next - u) < 1e-9)
+            return(next);
+        u = next;
+    }
+    return(u);
+}
+
+// elliptic_blep_crossing along the cubic through the last phase steps d1 and d2, which times smooth phase modulation better
+static inline float elliptic_blep_crossing_smooth(double phase, double delta, double d1, double d2, double edge){
+    float t = elliptic_blep_crossing(phase, delta, edge);
+    if(t < 0)
+        return(t);
+    double a = phase - edge, level = (delta > 0 ? floor(a + delta) : floor(a)) - a;
+    double c2 = (delta - d1) / 2, c3 = (d2 - 2 * d1 + delta) / 6; // through u = -2, -1, 0, 1
+    if(fabs(c3) > 8 * fabs(c2)) // a jump two samples ago rather than a curve
+        c3 = 0;
+    double u = elliptic_blep_cubic_root((delta + d1) / 2 - c3, c2, c3, level, delta);
+    return(u < 0 ? t : 1 - u);
+}
+
+// Rising sync edge: how many samples ago, or -1. Impulses rising from 0 reset to their value now, signals crossing up
+// from below 0 reset to phase 0 at the crossing, once they have been below -0.1 again. 'last' holds the previous 3
+// inputs and whether a crossing is armed
+static inline float elliptic_blep_sync(float *last, float in, double *reset){
+    float t, y0 = last[0], y1 = last[1], y2 = last[2];
+    last[0] = y1, last[1] = y2, last[2] = in;
+    if(in < -0.1f)
+        last[3] = 1;
+    if(!(y2 <= 0 && in > 0))
+        return(-1);
+    if(y2 == 0 && !(y1 < 0)){
+        *reset = in;
+        return(in <= 1 ? 0 : -1);
+    }
+    if(!last[3])
+        return(-1);
+    last[3] = 0, *reset = 0;
+    if(y2 == 0) // crossed exactly at the last sample
+        return(1);
+    t = in / (in - y2);
+    double c2 = (in + y1) / 2 - y2, c3 = (4 * c2 - (y0 - y2) - (in - y2) + (y1 - y2)) / 6; // relative to y2
+    double u = elliptic_blep_cubic_root((in - y1) / 2 - c3, c2, c3, -y2, in - y2);
+    if(u >= 0)
+        t = 1 - u;
+    return(t >= 0 && t <= 1 ? t : 0);
+}

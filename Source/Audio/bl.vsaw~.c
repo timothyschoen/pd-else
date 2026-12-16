@@ -13,6 +13,7 @@ typedef struct _blvsaw{
     t_elliptic_blep *x_elliptic_blep;
     double      *x_phase;
     t_float     *x_last_phase_offset;
+    float       *x_last_sync; // last three sync inputs and the crossing state
     t_float     *x_last_width;
     double      *x_last_slope;
     int         x_nchans;
@@ -67,18 +68,21 @@ static double blvsaw_slope(double phase, t_float width, double delta){
 }
 
 // Adds the corners (or the saw's jump) crossed at a fixed width during the len samples that ended 'end' samples ago
-static void blvsaw_corners(t_elliptic_blep *b, double phase, double delta, t_float width, float end, float len){
+// and returns the slope change
+static double blvsaw_corners(t_elliptic_blep *b, double phase, double delta, t_float width, float end, float len){
     float t = elliptic_blep_crossing(phase, delta * len, 0);
     if(blvsaw_is_saw(width)){
         if(t >= 0)
             elliptic_blep_add(b, (width <= 0.01f) == (delta > 0) ? 2 : -2, 1, end + t * len);
-        return;
+        return(0);
     }
+    double change = 0, amount = blvsaw_corner(width) * fabs(delta);
     if(t >= 0)
-        elliptic_blep_add(b, blvsaw_corner(width) * fabs(delta), 2, end + t * len);
+        elliptic_blep_add(b, amount, 2, end + t * len), change += amount;
     t = elliptic_blep_crossing(phase, delta * len, width);
     if(t >= 0)
-        elliptic_blep_add(b, -blvsaw_corner(width) * fabs(delta), 2, end + t * len);
+        elliptic_blep_add(b, -amount, 2, end + t * len), change -= amount;
+    return(change);
 }
 
 static t_int *blvsaw_perform(t_int *w){
@@ -116,33 +120,46 @@ static t_int *blvsaw_perform(t_int *w){
                     x->x_last_width[j] = pulse_width;
                     elliptic_blep_add(&blep[j], blvsaw_value(phase[j], pulse_width), 1, 0); // start from silence
                 }
-                if(trig > 0 && trig <= 1 && x->x_soft)
-                    dir[j] = dir[j] == 1 ? -1 : 1;
-                double delta = step * dir[j] + phase_offset - x->x_last_phase_offset[j];
-                delta -= floor(phase_offset - x->x_last_phase_offset[j] + 0.5); // phase offset jumps take the shortest way round the cycle
+                double offset_delta = phase_offset - x->x_last_phase_offset[j];
+                offset_delta -= floor(offset_delta + 0.5); // phase offset jumps take the shortest way round the cycle
                 x->x_last_phase_offset[j] = phase_offset;
-                double ph = blvsaw_wrap_phase(phase[j] + delta);
+                double reset, ph, delta = step * dir[j] + offset_delta;
                 t_float last_width = x->x_last_width[j];
                 double slope = blvsaw_slope(phase[j], last_width, delta);
                 if(slope != x->x_last_slope[j]) // the slope changed at the last sample
                     elliptic_blep_add(&blep[j], slope - x->x_last_slope[j], 2, 0);
                 elliptic_blep_step(&blep[j]);
-                if(pulse_width == last_width)
+                float sync = elliptic_blep_sync(&x->x_last_sync[4*j], trig, &reset);
+                if(sync == 0 && x->x_soft) // impulses reverse at the start of the sample
+                    sync = 1;
+                if(sync >= 0){ // split the sample at the sync, where the width changes too
+                    slope += blvsaw_corners(&blep[j], phase[j], delta, last_width, sync, 1 - sync);
+                    double at = blvsaw_wrap_phase(phase[j] + delta * (1 - sync)), synced = at;
+                    if(x->x_soft){ // reverse direction
+                        dir[j] = -dir[j];
+                        delta = step * dir[j] + offset_delta;
+                    }
+                    else
+                        synced = blvsaw_wrap_phase(reset);
+                    elliptic_blep_add(&blep[j], blvsaw_value(synced, pulse_width) - blvsaw_value(at, last_width), 1, sync);
+                    elliptic_blep_add(&blep[j], blvsaw_slope(synced, pulse_width, delta) - slope, 2, sync);
+                    blvsaw_corners(&blep[j], synced, delta, pulse_width, 0, sync);
+                    ph = blvsaw_wrap_phase(synced + delta * sync);
+                }
+                else if(pulse_width == last_width){
                     blvsaw_corners(&blep[j], phase[j], delta, pulse_width, 0, 1);
+                    ph = blvsaw_wrap_phase(phase[j] + delta);
+                }
                 else{ // the width jumps halfway between the samples
                     double mid = blvsaw_wrap_phase(phase[j] + delta / 2);
                     blvsaw_corners(&blep[j], phase[j], delta, last_width, 0.5, 0.5);
                     elliptic_blep_add(&blep[j], blvsaw_value(mid, pulse_width) - blvsaw_value(mid, last_width), 1, 0.5);
                     elliptic_blep_add(&blep[j], blvsaw_slope(mid, pulse_width, delta) - blvsaw_slope(mid, last_width, delta), 2, 0.5);
                     blvsaw_corners(&blep[j], mid, delta, pulse_width, 0, 0.5);
+                    ph = blvsaw_wrap_phase(phase[j] + delta);
                 }
                 x->x_last_width[j] = pulse_width;
                 x->x_last_slope[j] = blvsaw_slope(ph, pulse_width, delta);
-                if(trig > 0 && trig <= 1 && !x->x_soft){
-                    double synced = blvsaw_wrap_phase(trig);
-                    elliptic_blep_add(&blep[j], blvsaw_value(synced, pulse_width) - blvsaw_value(ph, pulse_width), 1, 0);
-                    ph = synced;
-                }
                 phase[j] = ph;
                 out[j*n + i] = blvsaw_value(ph, pulse_width) + elliptic_blep_get(&blep[j]);
             }
@@ -161,6 +178,9 @@ static void blvsaw_dsp(t_blvsaw *x, t_signal **sp){
             x->x_nchans * sizeof(double), chs * sizeof(double));
         x->x_last_phase_offset = (t_float *)resizebytes(x->x_last_phase_offset,
             x->x_nchans * sizeof(t_float), chs * sizeof(t_float));
+        x->x_last_sync = (float *)resizebytes(x->x_last_sync,
+            4 * x->x_nchans * sizeof(float), 4 * chs * sizeof(float));
+        memset(x->x_last_sync, 0, 4 * chs * sizeof(float));
         x->x_last_width = (t_float *)resizebytes(x->x_last_width,
             x->x_nchans * sizeof(t_float), chs * sizeof(t_float));
         x->x_last_slope = (double *)resizebytes(x->x_last_slope,
@@ -236,6 +256,7 @@ static void blvsaw_free(t_blvsaw *x) {
     outlet_free(x->x_outlet);
     freebytes(x->x_phase, x->x_nchans * sizeof(*x->x_phase));
     freebytes(x->x_last_phase_offset, x->x_nchans * sizeof(*x->x_last_phase_offset));
+    freebytes(x->x_last_sync, 4 * x->x_nchans * sizeof(*x->x_last_sync));
     freebytes(x->x_last_width, x->x_nchans * sizeof(*x->x_last_width));
     freebytes(x->x_last_slope, x->x_nchans * sizeof(*x->x_last_slope));
     freebytes(x->x_dir, x->x_nchans * sizeof(*x->x_dir));
@@ -251,6 +272,7 @@ static void *blvsaw_new(t_symbol *s, int ac, t_atom *av){
     x->x_dir = (t_int *)getbytes(sizeof(*x->x_dir));
     x->x_phase = (double *)getbytes(sizeof(*x->x_phase));
     x->x_last_phase_offset = (t_float *)getbytes(sizeof(*x->x_last_phase_offset));
+    x->x_last_sync = (float *)getbytes(4 * sizeof(*x->x_last_sync));
     x->x_last_width = (t_float *)getbytes(sizeof(*x->x_last_width));
     x->x_last_slope = (double *)getbytes(sizeof(*x->x_last_slope));
     x->x_elliptic_blep = (t_elliptic_blep *)getbytes(sizeof(*x->x_elliptic_blep));
